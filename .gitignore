@@ -1,0 +1,6 @@
+node_modules/
+dist/
+scripts/shots/
+scripts/_dbg*.mjs
+*.local
+.DS_Store
