@@ -38,8 +38,6 @@ const DATA_CACHE_MAX = 256;
 const SHADOW_SCALE: Record<string, number> = {
   tree: 1.15,
   coconut_tree: 1.1,
-  rock: 0.9,
-  boulder: 1.1,
   iron_ore: 0.9,
   coal_ore: 0.9,
   fence: 0.8,
