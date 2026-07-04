@@ -1,6 +1,7 @@
 /** Data-driven biome selection: (elevation, moisture) -> biome -> tiles + scatter (PRD §6). */
 
 import { hash2D, hash2Db } from "../core/rng";
+import { groundVariantAssetIds } from "./villageAssets";
 
 export type BiomeId = "ocean" | "beach" | "grassland" | "forest" | "rocky";
 
@@ -28,16 +29,23 @@ export const Biomes: Record<BiomeId, BiomeDef> = {
   beach: {
     id: "beach",
     groundTile: () => "sand",
-    scatter: [{ tileId: "rock", chance: 0.008 }],
+    scatter: [
+      { tileId: "coconut_tree", chance: 0.05 },
+      { tileId: "rock", chance: 0.008 },
+    ],
   },
   grassland: {
     id: "grassland",
     groundTile: (seed, x, y) => {
-      const idx = Math.floor(hash2Db(seed, x, y) * grassVariants.length);
-      return grassVariants[idx] ?? "grass";
+      // custom "Ground" assets join the pool, each weighted a little.
+      const customs = groundVariantAssetIds();
+      const pool = customs.length ? [...grassVariants, ...customs, ...customs] : grassVariants;
+      const idx = Math.floor(hash2Db(seed, x, y) * pool.length);
+      return pool[idx] ?? "grass";
     },
     scatter: [
       { tileId: "tree", chance: 0.02 },
+      { tileId: "coconut_tree", chance: 0.012 },
       { tileId: "tall_grass", chance: 0.05 },
       { tileId: "flower_red", chance: 0.008 },
       { tileId: "flower_yellow", chance: 0.008 },

@@ -81,6 +81,11 @@ export class WorldScene extends Phaser.Scene {
       playerTile: () => this.player.tile(),
       playerPos: () => ({ x: this.player.x, y: this.player.y }),
       nearestVillage: () => this.nearestVillage(),
+      // Asset Editor hooks: re-stamp ground after a skin change; scatter a custom
+      // asset into loaded villages immediately (persisted as placements).
+      restampGround: () => this.chunks.restampAllGround(),
+      addAssetToVillages: (id: string) => this.chunks.scatterInLoadedVillages(id),
+      addAssetToWorld: (id: string) => this.chunks.scatterInLoadedWorld(id),
     });
 
     const cam = this.cameras.main;

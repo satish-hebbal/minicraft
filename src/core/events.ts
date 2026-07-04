@@ -26,6 +26,7 @@ export const EVENTS = {
   appearanceChanged: "appearance-changed", // player texture was repainted
   settingsChanged: "settings-changed", // payload: key, value
   exitToHome: "exit-to-home", // pause menu requested a return to the title screen
+  openTileEditor: "open-tile-editor", // pause menu requested the Asset Editor
 } as const;
 
 /** One global bus instance shared by all scenes. */

@@ -4,6 +4,7 @@ import { SAVE_KEY } from "../config/constants";
 import type { ChunkDelta } from "../world/Chunk";
 import type { SlotArray } from "../systems/InventorySystem";
 import type { Appearance } from "../gfx/appearance";
+import type { SkinData } from "../gfx/tileSkins";
 
 export interface SaveData {
   version: 1;
@@ -20,6 +21,8 @@ export interface SaveData {
   zoomIndex?: number;
   /** Player character customization (V2 §3). */
   appearance?: Appearance;
+  /** Tile repaints + custom assets (Asset Editor). */
+  skins?: SkinData;
 }
 
 export class SaveManager {
@@ -90,6 +93,38 @@ export class SaveManager {
       localStorage.removeItem(SAVE_KEY);
     } catch {
       // ignore
+    }
+  }
+
+  /** Raw save JSON for export to a file, or null if nothing has been saved yet. */
+  exportString(): string | null {
+    try {
+      return localStorage.getItem(SAVE_KEY);
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Validate and install a save from an imported file. On success the payload
+   * is written to localStorage so the next load() (after reload) restores it.
+   * Returns true if the file was a valid Tilelands save.
+   */
+  importString(raw: string): boolean {
+    try {
+      const data = JSON.parse(raw) as Partial<SaveData>;
+      if (
+        data.version !== 1 ||
+        typeof data.seedString !== "string" ||
+        typeof data.player !== "object" ||
+        typeof data.deltas !== "object"
+      ) {
+        return false;
+      }
+      localStorage.setItem(SAVE_KEY, raw);
+      return true;
+    } catch {
+      return false;
     }
   }
 }

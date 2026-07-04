@@ -26,7 +26,8 @@ const check = (name, ok, extra = "") => {
   results.push(`${ok ? "PASS" : "FAIL"}  ${name}${extra ? ` — ${extra}` : ""}`);
 };
 
-await page.goto("http://localhost:5173/", { waitUntil: "networkidle" });
+const BASE_URL = process.env.BASE_URL ?? "http://localhost:5173/";
+await page.goto(BASE_URL, { waitUntil: "networkidle" });
 await page.waitForTimeout(2000);
 
 // fresh world every run
@@ -264,8 +265,9 @@ if (villagePos) {
   const door = await page.evaluate((v) => {
     const w = window.__WORLD;
     const d = w.chunks.getChunkData(v.cx, v.cy);
+    const doorIds = ["house_door", "hut_door", "temple_door"];
     for (const [k, id] of d.objects) {
-      if (id === "house_door") {
+      if (doorIds.includes(id)) {
         const [lx, ly] = k.split(",").map(Number);
         return { gx: v.cx * 16 + lx, gy: v.cy * 16 + ly };
       }

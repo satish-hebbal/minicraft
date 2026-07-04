@@ -6,6 +6,7 @@ import { EVENTS, bus } from "./events";
 import { hashString } from "./rng";
 import { loadSettings, saveSettings, type Settings } from "./settings";
 import { normalizeOverlay, type Appearance } from "../gfx/appearance";
+import { emptySkinData, type SkinData } from "../gfx/tileSkins";
 import { InventorySystem } from "../systems/InventorySystem";
 import { CraftingSystem } from "../systems/CraftingSystem";
 import { TimeSystem } from "../systems/TimeSystem";
@@ -31,6 +32,8 @@ export class GameState {
   zoomIndex = DEFAULT_ZOOM_INDEX;
   /** Player character customization (V2 §3); null = default look. */
   appearance: Appearance | null = null;
+  /** Tile repaints + player-authored assets (Asset Editor). */
+  skins: SkinData = emptySkinData();
   /** Pause-menu settings (V3); persisted under their own storage key. */
   readonly settings: Settings;
 
@@ -58,6 +61,12 @@ export class GameState {
         this.appearance = {
           ...data.appearance,
           overlay: normalizeOverlay(data.appearance.overlay),
+        };
+      }
+      if (data.skins) {
+        this.skins = {
+          skins: data.skins.skins ?? {},
+          customAssets: data.skins.customAssets ?? [],
         };
       }
     }
@@ -97,6 +106,7 @@ export class GameState {
       hints: [...this.hints],
       zoomIndex: this.zoomIndex,
       appearance: this.appearance ?? undefined,
+      skins: this.skins,
     });
   }
 }

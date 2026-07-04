@@ -324,6 +324,183 @@ function drawRug(ctx: Ctx): void {
   px(ctx, 2, 3, PAL.flowerRed, 4, 4, 2);
 }
 
+// ------------------------------------------------- south-indian theme assets
+
+/**
+ * Coconut palm: 32x64 (2 tiles tall), like trees. A slender leaning trunk with
+ * a crown of arching drooping fronds and a couple of coconuts. Collision is the
+ * bottom 32px (the trunk base). Grid is 8 wide x 16 tall in 4px units.
+ */
+// A drooping palm fan: a triangle widening downward with tips curling down the
+// sides — the classic coconut silhouette. gx 0-7 x gy 0-6 in 4px units.
+const PALM_FRONDS: Rect[] = [
+  [4, 0, 1, 1],
+  [3, 1, 2, 1],
+  [2, 2, 4, 1],
+  [1, 3, 6, 1],
+  [0, 4, 8, 1], // widest: the long horizontal fronds
+  [0, 5, 2, 1], [6, 5, 2, 1], // drooping tips at the far sides
+  [0, 6, 1, 1], [7, 6, 1, 1], // outer fronds curling right down
+  [2, 5, 1, 1], [5, 5, 1, 1], // inner drooping fronds framing the trunk
+];
+
+function drawCoconutTree(ctx: Ctx): void {
+  // trunk: a slender leaning arc from a wide base up under the crown centre
+  const trunk: Rect[] = [
+    [3, 15, 2, 1], [3, 14, 2, 1], [3, 13, 1, 1],
+    [4, 12, 1, 1], [4, 11, 1, 1], [4, 10, 1, 1],
+    [4, 9, 1, 1], [4, 8, 1, 1], [4, 7, 1, 1], [4, 6, 1, 1],
+  ];
+  for (const [gx, gy, w, h] of trunk) px(ctx, gx, gy, PAL.palmTrunk, 4, w, h);
+  // trunk rings / shading
+  px(ctx, 3, 14, PAL.palmTrunkDark);
+  px(ctx, 4, 11, PAL.palmTrunkDark);
+  px(ctx, 4, 8, PAL.palmTrunkDark);
+
+  // fronds: dark outline pass so the crown reads on any ground, then fill
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) {
+    for (const [gx, gy, w, h] of PALM_FRONDS) {
+      px(ctx, Math.max(0, gx + dx), Math.max(0, gy + dy), PAL.leafOutline, 4, w, h);
+    }
+  }
+  for (const [gx, gy, w, h] of PALM_FRONDS) px(ctx, gx, gy, PAL.palmFrond, 4, w, h);
+
+  // sunlit highlights up the left of the fan, shade on the drooping tips
+  px(ctx, 3, 1, PAL.palmFrondLight);
+  px(ctx, 2, 2, PAL.palmFrondLight);
+  px(ctx, 1, 3, PAL.palmFrondLight);
+  px(ctx, 0, 5, PAL.palmFrondDark);
+  px(ctx, 7, 5, PAL.palmFrondDark);
+  px(ctx, 1, 6, PAL.palmFrondDark);
+  px(ctx, 6, 6, PAL.palmFrondDark);
+
+  // coconuts clustered where the fronds meet the trunk (drawn on top, visible)
+  px(ctx, 3, 6, PAL.coconut);
+  px(ctx, 4, 6, PAL.coconut);
+}
+
+// ---- thatch hut (mud walls + golden thatched roof) ----
+
+function drawHutWall(ctx: Ctx): void {
+  fill(ctx, PAL.mudWall);
+  // upper-left light, lower-right shade for a rounded plaster read (V2 §4 style)
+  ctx.fillStyle = PAL.mudWallLight;
+  ctx.fillRect(0, 0, TILE_SIZE, 2);
+  ctx.fillRect(0, 0, 2, TILE_SIZE);
+  ctx.fillStyle = PAL.mudWallDark;
+  ctx.fillRect(0, TILE_SIZE - 3, TILE_SIZE, 3);
+  ctx.fillRect(TILE_SIZE - 2, 0, 2, TILE_SIZE);
+  // a couple of trodden mud speckles
+  px(ctx, 3, 4, PAL.mudWallDark);
+  px(ctx, 5, 2, PAL.mudWallDark);
+}
+
+function drawHutThatch(ctx: Ctx, top: boolean): void {
+  fill(ctx, top ? PAL.thatchLight : PAL.thatch);
+  // diagonal straw strokes
+  ctx.fillStyle = PAL.thatchDark;
+  for (let i = -2; i < 8; i++) {
+    const x = i * 4;
+    ctx.fillRect(x + 2, 0, 1, TILE_SIZE);
+  }
+  ctx.fillStyle = PAL.thatchLight;
+  px(ctx, 1, 1, PAL.thatchLight);
+  px(ctx, 4, 3, PAL.thatchLight);
+  if (top) {
+    // ridge cap along the top
+    ctx.fillStyle = PAL.thatchDark;
+    ctx.fillRect(0, 0, TILE_SIZE, 3);
+    ctx.fillStyle = PAL.thatch;
+    ctx.fillRect(0, 3, TILE_SIZE, 2);
+  } else {
+    // overhanging eave shadow along the bottom
+    ctx.fillStyle = PAL.thatchDark;
+    ctx.fillRect(0, TILE_SIZE - 3, TILE_SIZE, 3);
+  }
+}
+
+function drawHutDoor(ctx: Ctx): void {
+  fill(ctx, PAL.mudWall);
+  // dark timber doorway with a rounded top
+  px(ctx, 2, 2, PAL.door, 4, 4, 6);
+  px(ctx, 3, 1, PAL.door, 4, 2, 1);
+  px(ctx, 2, 2, PAL.trunkDark, 4, 4, 1);
+  px(ctx, 3, 4, PAL.flameLight); // handle glint
+  // mud-plaster light edge
+  ctx.fillStyle = PAL.mudWallLight;
+  ctx.fillRect(0, 0, 2, TILE_SIZE);
+}
+
+// ---- temple gopuram (stepped, painted sandstone tower) ----
+
+function drawTempleWall(ctx: Ctx): void {
+  fill(ctx, PAL.templeStone);
+  // stacked block courses
+  ctx.fillStyle = PAL.templeStoneDark;
+  for (let row = 0; row < 4; row++) ctx.fillRect(0, row * 8 + 7, TILE_SIZE, 1);
+  ctx.fillRect(14, 0, 1, TILE_SIZE);
+  // upper-left light, lower-right shade
+  ctx.fillStyle = PAL.templeStoneLight;
+  ctx.fillRect(0, 0, 2, TILE_SIZE);
+  ctx.fillStyle = PAL.templeShade;
+  ctx.fillRect(TILE_SIZE - 2, 0, 2, TILE_SIZE);
+  ctx.fillRect(0, TILE_SIZE - 2, TILE_SIZE, 2);
+}
+
+function drawTempleDoor(ctx: Ctx): void {
+  fill(ctx, PAL.templeStone);
+  // tall arched sanctum doorway
+  px(ctx, 2, 1, PAL.templeShade, 4, 4, 7);
+  px(ctx, 2, 1, PAL.trunkDark, 4, 4, 1);
+  px(ctx, 3, 2, PAL.door, 4, 2, 6);
+  px(ctx, 3, 3, PAL.templeGold); // lamp
+  // gold lintel above the door
+  ctx.fillStyle = PAL.templeGold;
+  ctx.fillRect(4, 2, TILE_SIZE - 8, 2);
+  ctx.fillStyle = PAL.templeStoneLight;
+  ctx.fillRect(0, 0, 2, TILE_SIZE);
+}
+
+/** A gopuram tier: painted band of sandstone with terracotta + gold sculpting. */
+function drawTempleTier(ctx: Ctx, tier: number): void {
+  fill(ctx, PAL.templeStone);
+  // horizontal painted cornice bands
+  ctx.fillStyle = PAL.templeRed;
+  ctx.fillRect(0, 4, TILE_SIZE, 4);
+  ctx.fillStyle = PAL.templeGold;
+  ctx.fillRect(0, 2, TILE_SIZE, 2);
+  ctx.fillRect(0, 20, TILE_SIZE, 2);
+  // little sculpted niches (deities) along the band
+  ctx.fillStyle = PAL.templeShade;
+  for (let i = 0; i < 4; i++) ctx.fillRect(i * 8 + 3, 10, 3, 6);
+  ctx.fillStyle = PAL.templeStoneLight;
+  for (let i = 0; i < 4; i++) ctx.fillRect(i * 8 + 3, 10, 3, 1);
+  // step shading: darker toward the bottom edge so tiers read as stacked
+  ctx.fillStyle = PAL.templeShade;
+  ctx.fillRect(0, TILE_SIZE - 2, TILE_SIZE, 2);
+  ctx.fillStyle = PAL.templeStoneLight;
+  ctx.fillRect(0, 0, TILE_SIZE, 1 + (tier % 2));
+}
+
+/** Gopuram crown: narrowing top with kalasha finials. */
+function drawTempleTop(ctx: Ctx): void {
+  // barrel-vaulted roof crest
+  ctx.fillStyle = PAL.templeRed;
+  ctx.fillRect(4, 8, TILE_SIZE - 8, TILE_SIZE - 8);
+  ctx.fillStyle = PAL.templeGold;
+  ctx.fillRect(4, 8, TILE_SIZE - 8, 2);
+  ctx.fillStyle = PAL.templeStoneLight;
+  ctx.fillRect(5, 10, 2, TILE_SIZE - 12);
+  // three kalasha finials on top
+  for (const gx of [2, 3, 5] as const) {
+    px(ctx, gx, 1, PAL.templeGold, 4, 1, 2);
+    px(ctx, gx, 0, PAL.templeStoneLight);
+  }
+  // shaded base of the crest
+  ctx.fillStyle = PAL.templeShade;
+  ctx.fillRect(4, TILE_SIZE - 3, TILE_SIZE - 8, 3);
+}
+
 // ---------------------------------------------------------------- items
 
 function drawItemWood(ctx: Ctx): void {
@@ -614,6 +791,18 @@ export function generateAllTextures(scene: Phaser.Scene): void {
   makeTexture(scene, "bed", T, T, drawBed);
   makeTexture(scene, "table_furniture", T, T, drawTableFurniture);
   makeTexture(scene, "rug", T, T, drawRug);
+
+  // south-indian theme
+  makeTexture(scene, "coconut_tree", T, T * 2, drawCoconutTree);
+  makeTexture(scene, "hut_wall", T, T, drawHutWall);
+  makeTexture(scene, "hut_roof", T, T, (c) => drawHutThatch(c, false));
+  makeTexture(scene, "hut_roof_top", T, T, (c) => drawHutThatch(c, true));
+  makeTexture(scene, "hut_door", T, T, drawHutDoor);
+  makeTexture(scene, "temple_wall", T, T, drawTempleWall);
+  makeTexture(scene, "temple_door", T, T, drawTempleDoor);
+  makeTexture(scene, "temple_tier", T, T, (c) => drawTempleTier(c, 0));
+  makeTexture(scene, "temple_tier2", T, T, (c) => drawTempleTier(c, 1));
+  makeTexture(scene, "temple_top", T, T, drawTempleTop);
 
   // items
   makeTexture(scene, "item_wood", T, T, drawItemWood);

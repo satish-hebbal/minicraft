@@ -72,6 +72,30 @@ export const PAL = {
   floorWoodDark: "#9c7049",
   wallInterior: "#8a6a4a",
 
+  // south-indian theme: coconut palm
+  palmTrunk: "#a17e4c",
+  palmTrunkDark: "#7d5e37",
+  palmFrond: "#579237",
+  palmFrondDark: "#42702a",
+  palmFrondLight: "#79b352",
+  coconut: "#6d4a2b",
+
+  // south-indian theme: thatch hut (golden straw + laterite mud walls)
+  thatch: "#c8a24c",
+  thatchDark: "#a37f37",
+  thatchLight: "#ddbf6e",
+  mudWall: "#bb8b5d",
+  mudWallDark: "#9a6f47",
+  mudWallLight: "#d3ad7c",
+
+  // south-indian theme: temple gopuram (sandstone + painted terracotta/gold tiers)
+  templeStone: "#c0aa86",
+  templeStoneDark: "#9c8866",
+  templeStoneLight: "#d9c59c",
+  templeRed: "#c0503f",
+  templeGold: "#e0b642",
+  templeShade: "#8a7454",
+
   // ui
   uiBg: "#2b2119",
   uiBgLight: "#3a2d21",

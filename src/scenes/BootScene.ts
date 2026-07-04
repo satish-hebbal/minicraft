@@ -5,6 +5,7 @@ import { SCENE_KEYS } from "../config/constants";
 import { GameState, putGameState } from "../core/GameState";
 import { applyAppearance } from "../gfx/appearance";
 import { generateAllTextures, registerCharacterAnims } from "../gfx/textures";
+import { applySavedSkins } from "../gfx/tileSkins";
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -20,6 +21,8 @@ export class BootScene extends Phaser.Scene {
     putGameState(this.game, state);
     // restore a saved custom look (V2 §3) before anything renders the player
     if (state.appearance) applyAppearance(this, state.appearance);
+    // restore custom tile art + player-authored assets before the world renders
+    applySavedSkins(this, state.skins);
     this.scene.start(SCENE_KEYS.title);
   }
 }

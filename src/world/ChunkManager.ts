@@ -12,7 +12,8 @@ import {
   TILE_SIZE,
   UNLOAD_RADIUS,
 } from "../config/constants";
-import { hash2D } from "../core/rng";
+import { hash2D, mulberry32 } from "../core/rng";
+import { isKeySkinned } from "../gfx/tileSkins";
 import { tileDef } from "./TileRegistry";
 import { applyDelta, chunkKey, groundIndex, localKey, type ChunkData } from "./Chunk";
 import type { WorldGen } from "./WorldGen";
@@ -36,6 +37,7 @@ const DATA_CACHE_MAX = 256;
  */
 const SHADOW_SCALE: Record<string, number> = {
   tree: 1.15,
+  coconut_tree: 1.1,
   rock: 0.9,
   boulder: 1.1,
   iron_ore: 0.9,
@@ -57,6 +59,8 @@ export class ChunkManager {
   /** Generated-but-unrendered chunk data cache (FIFO-capped). */
   private readonly dataCache = new Map<string, ChunkData>();
   private lastCenter = { cx: NaN, cy: NaN };
+  /** Varies each "Add to Village" scatter so repeats don't reuse the same tiles. */
+  private villageSalt = 0;
 
   /** Callbacks wired by WorldScene. */
   onNpcSpawns: ((cx: number, cy: number, spawns: NpcSpawn[]) => void) | null = null;
@@ -240,9 +244,11 @@ export class ChunkManager {
     const worldX = chunk.data.cx * CHUNK_PX + lx * TILE_SIZE + TILE_SIZE / 2;
     const worldY = chunk.data.cy * CHUNK_PX + ly * TILE_SIZE + TILE_SIZE;
 
-    // trees pick one of 3 silhouettes deterministically per tile (render-only variation)
+    // trees pick one of 3 silhouettes deterministically per tile (render-only
+    // variation) — unless the player has repainted "tree", in which case every
+    // tree shows their custom design.
     let textureKey = def.textureKey;
-    if (tileId === "tree") {
+    if (tileId === "tree" && !isKeySkinned("tree")) {
       const gx = chunk.data.cx * CHUNK_SIZE + lx;
       const gy = chunk.data.cy * CHUNK_SIZE + ly;
       const v = Math.floor(hash2D(0x7e33, gx, gy) * 3);
@@ -253,7 +259,8 @@ export class ChunkManager {
     img.setOrigin(0.5, 1);
     // ¾ perspective read: things lower on screen render in front (PRD §5)
     img.setDepth(def.category === "object" && !def.passable ? worldY : worldY - TILE_SIZE / 2);
-    if (def.id === "house_roof" || def.id === "house_roof_top") img.setDepth(worldY + TILE_SIZE * 2);
+    // roof/upper-tier tiles sort above the walls below them so structures layer correctly
+    if (def.roof) img.setDepth(worldY + TILE_SIZE * 2);
     chunk.sprites.set(lkey, img);
 
 
@@ -345,6 +352,71 @@ export class ChunkManager {
       }
     }
     return true;
+  }
+
+  /**
+   * Re-stamp the ground layer of every loaded chunk. Called after a ground-tile
+   * skin changes, since ground is baked into per-chunk RenderTextures at load.
+   */
+  restampAllGround(): void {
+    for (const chunk of this.loaded.values()) this.stampGroundLayer(chunk, true);
+  }
+
+  /**
+   * Immediately scatter a decorative tile into every loaded village chunk, on a
+   * few random clear, passable tiles. Recorded as placements so it persists.
+   * Returns how many were placed (for feedback).
+   */
+  scatterInLoadedVillages(tileId: string, perVillage = 3): number {
+    let placed = 0;
+    for (const chunk of this.loaded.values()) {
+      if (chunk.data.npcSpawns.length === 0) continue;
+      const { cx, cy } = chunk.data;
+      const rng = mulberry32(hash2D(0x5cafe ^ this.villageSalt++, cx, cy) * 4294967296);
+      let tries = 0;
+      let done = 0;
+      while (done < perVillage && tries < 60) {
+        tries++;
+        const lx = 1 + Math.floor(rng() * (CHUNK_SIZE - 2));
+        const ly = 1 + Math.floor(rng() * (CHUNK_SIZE - 2));
+        const gx = cx * CHUNK_SIZE + lx;
+        const gy = cy * CHUNK_SIZE + ly;
+        if (this.objectAt(gx, gy) || !this.isPassable(gx, gy)) continue;
+        if (this.placeObject(gx, gy, tileId)) {
+          done++;
+          placed++;
+        }
+      }
+    }
+    return placed;
+  }
+
+  /**
+   * Immediately sprinkle a decorative object across every loaded chunk on clear,
+   * passable land — so "Scatter in World" shows results right away near the
+   * player. Recorded as placements so it persists. Returns how many were placed.
+   */
+  scatterInLoadedWorld(tileId: string, perChunk = 4): number {
+    let placed = 0;
+    for (const chunk of this.loaded.values()) {
+      const { cx, cy } = chunk.data;
+      const r = mulberry32(hash2D(0xa11a5 ^ this.villageSalt++, cx, cy) * 4294967296);
+      let done = 0;
+      let tries = 0;
+      while (done < perChunk && tries < 40) {
+        tries++;
+        const lx = Math.floor(r() * CHUNK_SIZE);
+        const ly = Math.floor(r() * CHUNK_SIZE);
+        const gx = cx * CHUNK_SIZE + lx;
+        const gy = cy * CHUNK_SIZE + ly;
+        if (this.objectAt(gx, gy) || !this.isPassable(gx, gy)) continue;
+        if (this.placeObject(gx, gy, tileId)) {
+          done++;
+          placed++;
+        }
+      }
+    }
+    return placed;
   }
 
   destroy(): void {

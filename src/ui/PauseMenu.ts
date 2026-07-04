@@ -10,10 +10,11 @@ import { hex, PAL } from "../config/palette";
 import { EVENTS, bus } from "../core/events";
 import type { GameState } from "../core/GameState";
 import type { Settings } from "../core/settings";
+import { downloadSave, pickSaveFile } from "../save/saveFile";
 import { label, panel } from "./uiKit";
 
 const PANEL_W = 400;
-const PANEL_H = 430;
+const PANEL_H = 500;
 const PX = (GAME_WIDTH - PANEL_W) / 2;
 const PY = (GAME_HEIGHT - PANEL_H) / 2;
 const ROW_H = 40;
@@ -102,6 +103,40 @@ export class PauseMenu {
       rows.add(label(scene, bx + 14, zy + 5, sign, 15, canStep ? PAL.uiText : PAL.uiDisabled).setOrigin(0.5, 0));
     });
 
+    // ---- asset editor ----
+    const ay = PY + PANEL_H - 152;
+    const assetBtn = scene.add
+      .rectangle(PX + 28, ay, PANEL_W - 56, 30, hex(PAL.uiBgLight), 0.95)
+      .setOrigin(0, 0)
+      .setStrokeStyle(2, hex(PAL.uiBorder), 0.9)
+      .setInteractive({ useHandCursor: true });
+    assetBtn.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+      bus.emit(EVENTS.openTileEditor);
+      pointer.event.stopPropagation();
+    });
+    rows.add(assetBtn);
+    rows.add(label(scene, PX + PANEL_W / 2, ay + 8, "Asset Editor  (customize tiles)  [T]", 13, PAL.uiText).setOrigin(0.5, 0));
+
+    // ---- export / import save file ----
+    const sy = PY + PANEL_H - 104;
+    ([
+      ["Export save", () => this.exportSave()],
+      ["Import save", () => void this.importSave()],
+    ] as const).forEach(([text, onClick], i) => {
+      const bx = PX + 28 + i * 180;
+      const btn = scene.add
+        .rectangle(bx, sy, 164, 30, hex(PAL.uiBgLight), 0.95)
+        .setOrigin(0, 0)
+        .setStrokeStyle(2, hex(PAL.uiBorder), 0.9)
+        .setInteractive({ useHandCursor: true });
+      btn.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+        onClick();
+        pointer.event.stopPropagation();
+      });
+      rows.add(btn);
+      rows.add(label(scene, bx + 82, sy + 8, text, 13, PAL.uiText).setOrigin(0.5, 0));
+    });
+
     // ---- resume / exit ----
     const by = PY + PANEL_H - 56;
     const buttons: Array<[string, string, () => void]> = [
@@ -136,5 +171,41 @@ export class PauseMenu {
   close(): void {
     this.visible = false;
     this.container.setVisible(false);
+  }
+
+  /** Persist current progress, then download it as a file the player can keep. */
+  private exportSave(): void {
+    this.persistNow();
+    const json = this.state.saves.exportString();
+    if (!json) {
+      bus.emit(EVENTS.toast, "Nothing to export yet");
+      return;
+    }
+    downloadSave(json);
+    bus.emit(EVENTS.toast, "Save exported");
+  }
+
+  /** Let the player pick a save file, then load it and restart the game. */
+  private async importSave(): Promise<void> {
+    const raw = await pickSaveFile();
+    if (raw === null) return; // cancelled
+    if (this.state.saves.importString(raw)) {
+      bus.emit(EVENTS.toast, "Save imported — reloading…");
+      this.scene.time.delayedCall(600, () => window.location.reload());
+    } else {
+      bus.emit(EVENTS.toast, "Not a valid Tilelands save file");
+    }
+  }
+
+  /** Write the freshest player position to the save before exporting. */
+  private persistNow(): void {
+    const view = this.scene.game.registry.get("worldView") as
+      | { playerPos?: () => { x: number; y: number } }
+      | undefined;
+    const pos = this.state.interiorReturn ?? view?.playerPos?.() ?? this.state.playerSpawn;
+    if (pos) {
+      this.state.persist(pos.x, pos.y);
+      this.state.playerSpawn = { x: pos.x, y: pos.y };
+    }
   }
 }

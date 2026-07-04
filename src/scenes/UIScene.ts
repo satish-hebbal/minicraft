@@ -11,6 +11,7 @@ import { InventoryPanel } from "../ui/InventoryPanel";
 import { CraftingPanel } from "../ui/CraftingPanel";
 import { RecipeBookPanel } from "../ui/RecipeBookPanel";
 import { CharacterEditor } from "../ui/CharacterEditor";
+import { TileEditor } from "../ui/TileEditor";
 import { PauseMenu } from "../ui/PauseMenu";
 import { ControlsHint } from "../ui/ControlsHint";
 import { setSfxEnabled } from "../core/sfx";
@@ -28,6 +29,7 @@ export class UIScene extends Phaser.Scene {
   private craftingPanel!: CraftingPanel;
   private recipeBook!: RecipeBookPanel;
   private characterEditor!: CharacterEditor;
+  private tileEditor!: TileEditor;
   private pauseMenu!: PauseMenu;
   private controlsHint!: ControlsHint;
   private fpsText!: Phaser.GameObjects.Text;
@@ -59,6 +61,7 @@ export class UIScene extends Phaser.Scene {
     this.craftingPanel = new CraftingPanel(this, this.state.crafting);
     this.recipeBook = new RecipeBookPanel(this, this.state.crafting, this.state.inventory);
     this.characterEditor = new CharacterEditor(this, this.state);
+    this.tileEditor = new TileEditor(this, this.state);
     this.pauseMenu = new PauseMenu(this, this.state, () => this.closeAll());
     this.controlsHint = new ControlsHint(this);
     this.dialogue = new DialogueBox(this);
@@ -123,6 +126,7 @@ export class UIScene extends Phaser.Scene {
     bus.on(EVENTS.openRecipeBook, this.onOpenRecipeBook, this);
     bus.on(EVENTS.settingsChanged, this.onSettingsChanged, this);
     bus.on(EVENTS.exitToHome, this.exitToHome, this);
+    bus.on(EVENTS.openTileEditor, this.onOpenTileEditor, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       bus.off(EVENTS.inventoryChanged, this.onInventoryChanged, this);
       bus.off(EVENTS.hotbarSelect, this.onInventoryChanged, this);
@@ -132,6 +136,7 @@ export class UIScene extends Phaser.Scene {
       bus.off(EVENTS.openRecipeBook, this.onOpenRecipeBook, this);
       bus.off(EVENTS.settingsChanged, this.onSettingsChanged, this);
       bus.off(EVENTS.exitToHome, this.exitToHome, this);
+      bus.off(EVENTS.openTileEditor, this.onOpenTileEditor, this);
       this.onboarding.destroy();
     });
 
@@ -175,6 +180,12 @@ export class UIScene extends Phaser.Scene {
           this.characterEditor.open();
           this.syncModal();
         }
+      });
+      // asset (tile) editor
+      kb.on("keydown-T", () => {
+        if (this.dialogue.visible) return;
+        if (this.tileEditor.visible) this.closeAll();
+        else this.onOpenTileEditor();
       });
       // Esc: close whatever is open; with nothing open it IS the pause menu (V3)
       kb.on("keydown-ESC", () => {
@@ -232,11 +243,22 @@ export class UIScene extends Phaser.Scene {
     this.syncModal();
   }
 
+  private onOpenTileEditor(): void {
+    this.inventoryPanel.close();
+    this.craftingPanel.close();
+    this.recipeBook.close();
+    this.characterEditor.close();
+    this.pauseMenu.close();
+    this.tileEditor.open();
+    this.syncModal();
+  }
+
   private onDialogueStart(req: DialogueRequest): void {
     this.inventoryPanel.close();
     this.craftingPanel.close();
     this.recipeBook.close();
     this.characterEditor.close();
+    this.tileEditor.close();
     this.dialogue.start(req.speaker, req.lines);
     this.syncModal();
   }
@@ -251,6 +273,7 @@ export class UIScene extends Phaser.Scene {
     this.craftingPanel.close();
     this.recipeBook.close();
     this.characterEditor.close();
+    this.tileEditor.close();
     this.pauseMenu.close();
     if (this.dialogue.visible) this.dialogue.end();
     this.syncModal();
@@ -262,6 +285,7 @@ export class UIScene extends Phaser.Scene {
       this.craftingPanel.visible ||
       this.recipeBook.visible ||
       this.characterEditor.visible ||
+      this.tileEditor.visible ||
       this.pauseMenu.visible ||
       this.dialogue.visible
     );
